@@ -74,6 +74,15 @@ namespace InputPolicy
     {
         return device_listed;
     }
+
+    /** Whether a mouse event may drive the on-screen controls as a touch.
+     *  SDL makes mouse events up from a real touch; those must stay mouse
+     *  events (menus), never become a second touch. A genuine mouse may
+     *  press the controls while a touchscreen is present. */
+    inline bool mouseDrivesTouch(bool from_touch, bool has_controls)
+    {
+        return has_controls && !from_touch;
+    }
 }
 
 #endif

@@ -61,6 +61,46 @@ extern "C" int Android_disablePadding();
 
 namespace irr
 {
+namespace
+{
+	/** Set STK_TOUCH_DEBUG=1 to trace raw SDL input events on stderr. */
+	bool touchDebugEnabled()
+	{
+		static int enabled = -1;
+		if (enabled < 0)
+		{
+			const char* value = getenv("STK_TOUCH_DEBUG");
+			enabled = value && value[0] && value[0] != '0' ? 1 : 0;
+		}
+		return enabled == 1;
+	}
+
+	bool isSimulatedMouseEvent(Uint32 which)
+	{
+#if SDL_VERSION_ATLEAST(2, 0, 10)
+		return which == SDL_TOUCH_MOUSEID;
+#else
+		(void)which;
+		return false;
+#endif
+	}
+
+	const char* touchEventName(unsigned int type)
+	{
+		switch (type)
+		{
+		case SDL_FINGERDOWN: return "FINGERDOWN";
+		case SDL_FINGERUP: return "FINGERUP";
+		case SDL_FINGERMOTION: return "FINGERMOTION";
+		case SDL_MOUSEMOTION: return "MOUSEMOTION";
+		case SDL_MOUSEBUTTONDOWN: return "MOUSEBUTTONDOWN";
+		case SDL_MOUSEBUTTONUP: return "MOUSEBUTTONUP";
+		case SDL_MOUSEWHEEL: return "MOUSEWHEEL";
+		default: return "EVENT";
+		}
+	}
+}
+
 //! constructor
 CIrrDeviceSDL::CIrrDeviceSDL(const SIrrlichtCreationParameters& param)
 	: CIrrDeviceStub(param),
@@ -92,13 +132,15 @@ CIrrDeviceSDL::CIrrDeviceSDL(const SIrrlichtCreationParameters& param)
 	// Switch SDL disables this hint by default: https://github.com/devkitPro/SDL/pull/55#issuecomment-633775255
 	SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "1");
 #if SDL_VERSION_ATLEAST(2, 0, 10)
-	// And the other way round, as Android already does by default: a mouse
-	// click is also a (simulated) touch, so a mouse or touchpad can press
-	// the on-screen race buttons while a finger uses them too. SDL never
-	// turns a touch it made from a mouse back into a mouse event, and
-	// supportsTouchDevice() does not count the "mouse_input" touch device
-	// SDL registers for this.
+	// Desktop must not turn mouse events into touches: X11 emulates a mouse
+	// from every finger, and that copy would become a second, synthetic
+	// touch (SDL_MOUSE_TOUCHID) fighting the real one. InputManager turns
+	// genuine mouse events into touches instead; mobile keeps SDL's default.
+#if defined(ANDROID) || defined(IOS_STK)
 	SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "1");
+#else
+	SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "0");
+#endif
 #endif
 
 #ifdef ANDROID
@@ -752,6 +794,43 @@ bool CIrrDeviceSDL::run()
 {
 	os::Timer::tick();
 
+	if (touchDebugEnabled())
+	{
+		static bool traced_startup = false;
+		if (!traced_startup)
+		{
+			traced_startup = true;
+			SDL_version version;
+			SDL_GetVersion(&version);
+			const char* mouse_to_touch = "(n/a)";
+#if SDL_VERSION_ATLEAST(2, 0, 10)
+			mouse_to_touch = SDL_GetHint(SDL_HINT_MOUSE_TOUCH_EVENTS);
+#endif
+			if (!mouse_to_touch)
+				mouse_to_touch = "(unset)";
+			const char* touch_to_mouse =
+				SDL_GetHint(SDL_HINT_TOUCH_MOUSE_EVENTS);
+			if (!touch_to_mouse)
+				touch_to_mouse = "(unset)";
+			fprintf(stderr,
+				"[STK_TOUCH] startup sdl=%d.%d.%d video=%s "
+				"mouse_to_touch=%s touch_to_mouse=%s touches=%d\n",
+				version.major, version.minor, version.patch,
+				SDL_GetCurrentVideoDriver() ?
+					SDL_GetCurrentVideoDriver() : "(none)",
+				mouse_to_touch, touch_to_mouse,
+				SDL_GetNumTouchDevices());
+#if SDL_VERSION_ATLEAST(2, 0, 10)
+			for (int i = 0; i < SDL_GetNumTouchDevices(); i++)
+			{
+				const SDL_TouchID id = SDL_GetTouchDevice(i);
+				fprintf(stderr, "[STK_TOUCH] device[%d] id=%lld type=%d\n",
+					i, (long long)id, (int)SDL_GetTouchDeviceType(id));
+			}
+#endif
+		}
+	}
+
 	SEvent irrevent;
 	SDL_Event SDL_event;
 
@@ -819,6 +898,13 @@ bool CIrrDeviceSDL::run()
 		case SDL_FINGERMOTION:
 		case SDL_FINGERDOWN:
 		case SDL_FINGERUP:
+			if (touchDebugEnabled())
+				fprintf(stderr,
+					"[STK_TOUCH] %s touchId=%lld fingerId=%lld x=%.4f y=%.4f\n",
+					touchEventName(SDL_event.type),
+					(long long)SDL_event.tfinger.touchId,
+					(long long)SDL_event.tfinger.fingerId,
+					SDL_event.tfinger.x, SDL_event.tfinger.y);
 			irrevent.EventType = irr::EET_TOUCH_INPUT_EVENT;
 			irrevent.TouchInput.Event = SDL_event.type == SDL_FINGERMOTION ? irr::ETIE_MOVED :
 				SDL_event.type == SDL_FINGERDOWN ? irr::ETIE_PRESSED_DOWN : irr::ETIE_LEFT_UP;
@@ -834,12 +920,20 @@ bool CIrrDeviceSDL::run()
 			break;
 
 		case SDL_MOUSEWHEEL:
+			if (touchDebugEnabled())
+				fprintf(stderr,
+					"[STK_TOUCH] %s which=%llu simulated=%d\n",
+					touchEventName(SDL_event.type),
+					(unsigned long long)SDL_event.wheel.which,
+					isSimulatedMouseEvent(SDL_event.wheel.which) ? 1 : 0);
 			irrevent.EventType = irr::EET_MOUSE_INPUT_EVENT;
 			irrevent.MouseInput.Event = irr::EMIE_MOUSE_WHEEL;
 			irrevent.MouseInput.X = MouseX;
 			irrevent.MouseInput.Y = MouseY;
 
 			irrevent.MouseInput.ButtonStates = MouseButtonStates;
+			irrevent.MouseInput.Simulated =
+				isSimulatedMouseEvent(SDL_event.wheel.which);
 #if SDL_VERSION_ATLEAST(2, 0, 18)
 			irrevent.MouseInput.Wheel = 
 				SDL_event.wheel.preciseX + SDL_event.wheel.preciseY;
@@ -852,21 +946,41 @@ bool CIrrDeviceSDL::run()
 			break;
 
 		case SDL_MOUSEMOTION:
+			if (touchDebugEnabled())
+				fprintf(stderr,
+					"[STK_TOUCH] %s which=%llu simulated=%d x=%d y=%d\n",
+					touchEventName(SDL_event.type),
+					(unsigned long long)SDL_event.motion.which,
+					isSimulatedMouseEvent(SDL_event.motion.which) ? 1 : 0,
+					SDL_event.motion.x, SDL_event.motion.y);
 			irrevent.EventType = irr::EET_MOUSE_INPUT_EVENT;
 			irrevent.MouseInput.Event = irr::EMIE_MOUSE_MOVED;
 			MouseX = irrevent.MouseInput.X = SDL_event.motion.x * getNativeScaleX();
 			MouseY = irrevent.MouseInput.Y = SDL_event.motion.y * getNativeScaleY();
 			irrevent.MouseInput.ButtonStates = MouseButtonStates;
+			irrevent.MouseInput.Simulated =
+				isSimulatedMouseEvent(SDL_event.motion.which);
 
 			postEventFromUser(irrevent);
 			break;
 
 		case SDL_MOUSEBUTTONDOWN:
 		case SDL_MOUSEBUTTONUP:
+			if (touchDebugEnabled())
+				fprintf(stderr,
+					"[STK_TOUCH] %s which=%llu simulated=%d "
+					"button=%u x=%d y=%d\n",
+					touchEventName(SDL_event.type),
+					(unsigned long long)SDL_event.button.which,
+					isSimulatedMouseEvent(SDL_event.button.which) ? 1 : 0,
+					SDL_event.button.button,
+					SDL_event.button.x, SDL_event.button.y);
 
 			irrevent.EventType = irr::EET_MOUSE_INPUT_EVENT;
 			irrevent.MouseInput.X = SDL_event.button.x * getNativeScaleX();
 			irrevent.MouseInput.Y = SDL_event.button.y * getNativeScaleY();
+			irrevent.MouseInput.Simulated =
+				isSimulatedMouseEvent(SDL_event.button.which);
 
 			irrevent.MouseInput.Event = irr::EMIE_MOUSE_MOVED;
 
@@ -986,6 +1100,8 @@ bool CIrrDeviceSDL::run()
 				}
 				else if (SDL_event.window.event == SDL_WINDOWEVENT_FOCUS_GAINED)
 				{
+					if (touchDebugEnabled())
+						fprintf(stderr, "[STK_TOUCH] FOCUS_GAINED\n");
 					WindowHasFocus = true;
 					reset_network_body();
 #ifdef ANDROID
@@ -995,6 +1111,8 @@ bool CIrrDeviceSDL::run()
 				}
 				else if (SDL_event.window.event == SDL_WINDOWEVENT_FOCUS_LOST)
 				{
+					if (touchDebugEnabled())
+						fprintf(stderr, "[STK_TOUCH] FOCUS_LOST\n");
 					WindowHasFocus = false;
 				}
 				else if (SDL_event.window.event == SDL_WINDOWEVENT_MOVED)

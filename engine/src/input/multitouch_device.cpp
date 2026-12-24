@@ -180,6 +180,10 @@ void MultitouchDevice::reset()
         event.x = 0;
         event.y = 0;
     }
+    m_mouse_event.id = MOUSE_EVENT_ID;
+    m_mouse_event.touched = false;
+    m_mouse_event.x = 0;
+    m_mouse_event.y = 0;
 
     m_orientation = 0.0f;
     m_gyro_time = 0;
@@ -257,7 +261,7 @@ bool MultitouchDevice::isGyroscopeActive()
  */
 void MultitouchDevice::updateDeviceState(unsigned int event_id)
 {
-    assert(event_id < m_events.size());
+    assert(event_id < m_events.size() || event_id == MOUSE_EVENT_ID);
 
     auto inside_button = [](MultitouchButton* button,
         const MultitouchEvent& event)->bool
@@ -276,7 +280,8 @@ void MultitouchDevice::updateDeviceState(unsigned int event_id)
                 button->type <= BUTTON_LOOK_BACKWARDS;
         };
 
-    const MultitouchEvent& event = m_events[event_id];
+    const MultitouchEvent& event = event_id == MOUSE_EVENT_ID ?
+        m_mouse_event : m_events[event_id];
     std::vector<MultitouchButton*> linked_buttons;
     for (MultitouchButton* button : m_buttons)
     {
@@ -448,6 +453,17 @@ void MultitouchDevice::updateDeviceState(unsigned int event_id)
 
     }
 } // updateDeviceState
+
+// ----------------------------------------------------------------------------
+/** Updates the buttons from a genuine mouse press, drag or release. */
+void MultitouchDevice::updateMouseState(int x, int y, bool touched)
+{
+    m_mouse_event.id = MOUSE_EVENT_ID;
+    m_mouse_event.x = x;
+    m_mouse_event.y = y;
+    m_mouse_event.touched = touched;
+    updateDeviceState(MOUSE_EVENT_ID);
+} // updateMouseState
 
 // ----------------------------------------------------------------------------
 /** Updates config parameters i.e. when they are modified in options

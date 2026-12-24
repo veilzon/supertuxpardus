@@ -171,6 +171,16 @@ namespace
               "no screen keyboard for a mouse alone");
         check(!screenKeyboardWanted(false, false, true, false),
               "screen keyboard disabled");
+        // A real mouse drives the on-screen controls even with a touchscreen;
+        // a mouse event SDL made from a touch must not become a second touch.
+        check(mouseDrivesTouch(false, true),
+              "real mouse drives on-screen controls");
+        check(!mouseDrivesTouch(true, true),
+              "touch-made mouse is not turned back into a touch");
+        check(!mouseDrivesTouch(false, false),
+              "no controls, no mouse touch");
+        check(!mouseDrivesTouch(true, false),
+              "touch-made mouse without controls");
     }
 
     void testBitmaps()

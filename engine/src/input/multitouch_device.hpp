@@ -80,8 +80,15 @@ class Controller;
 class MultitouchDevice : public InputDevice
 {
 private:
+    /** Event id reserved for the mouse, outside the finger array. */
+    enum { MOUSE_EVENT_ID = NUMBER_OF_MULTI_TOUCHES };
+
     /** The list of pointers to all created buttons */
     std::vector<MultitouchButton*> m_buttons;
+
+    /** Mouse state, kept out of m_events so a finger and the mouse can be
+     *  down at the same time without sharing a slot. */
+    MultitouchEvent m_mouse_event;
     
     Controller* m_controller;
 
@@ -155,6 +162,8 @@ public:
     void updateOrientationFromAccelerometer(float x, float y);
     void updateOrientationFromGyroscope(float z);
     void updateDeviceState(unsigned int event_id);
+    /** Update the buttons from a genuine mouse event. */
+    void updateMouseState(int x, int y, bool touched);
     void updateController();
     void updateConfigParams();
 

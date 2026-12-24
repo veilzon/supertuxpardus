@@ -383,6 +383,10 @@ struct SEvent
 
 		//! Type of mouse event
 		EMOUSE_INPUT_EVENT Event;
+
+		//! SDL made this mouse event up from a touch (SDL_TOUCH_MOUSEID).
+		//! Still delivered to the GUI, but must not become a second touch.
+		bool Simulated;
 	};
 
 	//! Any kind of keyboard event.

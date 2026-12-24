@@ -32,6 +32,7 @@
 #include "input/gamepad_device.hpp"
 #include "input/input_hotplug.hpp"
 #include "input/input.hpp"
+#include "input/input_policy.hpp"
 #include "input/keyboard_device.hpp"
 #include "input/multitouch_device.hpp"
 #include "input/sdl_controller.hpp"
@@ -1264,10 +1265,26 @@ EventPropagation InputManager::input(const SEvent& event)
             }
         }
 
-        // The on-screen buttons take mouse clicks as touches that SDL
-        // makes up (SDL_HINT_MOUSE_TOUCH_EVENTS, on for every platform in
-        // CIrrDeviceSDL), whether or not there is a touchscreen, so they
-        // are not simulated here as well.
+        // A mouse or touchpad can press the on-screen buttons, even while a
+        // finger uses them. Mouse events SDL made from a touch are that same
+        // touch, so they must not become a second one here.
+#if !defined(ANDROID) && !defined(IOS_STK)
+        MultitouchDevice* device = m_device_manager->getMultitouchDevice();
+        if (InputPolicy::mouseDrivesTouch(event.MouseInput.Simulated,
+                                          device != NULL))
+        {
+            if (type == EMIE_LMOUSE_PRESSED_DOWN ||
+                type == EMIE_LMOUSE_LEFT_UP ||
+                (type == EMIE_MOUSE_MOVED &&
+                 (event.MouseInput.ButtonStates & irr::EMBSM_LEFT) != 0))
+            {
+                m_device_manager->updateMultitouchDevice();
+                device->updateMouseState(event.MouseInput.X,
+                                         event.MouseInput.Y,
+                                         type != EMIE_LMOUSE_LEFT_UP);
+            }
+        }
+#endif
 
         /*
         EMIE_LMOUSE_PRESSED_DOWN    Left mouse button was pressed down.
