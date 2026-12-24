@@ -1,0 +1,47 @@
+name: Flatpak x86_64
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version stamped into the bundle and metainfo
+        required: false
+        default: '1.0.32'
+
+permissions:
+  contents: read
+
+jobs:
+  flatpak:
+    name: Flatpak (x86_64)
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-24.08
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Stamp metainfo version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          sed -i "s/version=\"1.0.0\"/version=\"${VERSION}\"/" \
+            flatpak/io.github.dixonSolutions.SuperTuxKartTouch.metainfo.xml
+
+      - name: Build Flatpak
+        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: SuperTuxKartTouch-${{ inputs.version }}-x86_64.flatpak
+          manifest-path: flatpak/io.github.dixonSolutions.SuperTuxKartTouch.yml
+          arch: x86_64
+          keep-build-dirs: true
+          cache-key: flatpak-builder-x86_64-stk-v3-${{ github.sha }}
+          restore-cache: true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flatpak-x86_64
+          path: SuperTuxKartTouch-${{ inputs.version }}-x86_64.flatpak
