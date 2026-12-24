@@ -1,43 +1,42 @@
 # SuperTuxTouch
 
-Touch-first [SuperTuxKart](https://supertuxkart.net/) for Linux tablets and phones (**not** Flathub `net.supertuxkart.SuperTuxKart`). Glass virtual stick, drift / item / nitro buttons, touch settings, and an in-game screen keyboard. Defaults favour **thermal** headroom on fanless devices.
+Linux tabletler ve telefonlar için dokunmatik öncelikli [SuperTuxKart](https://supertuxkart.net/) sürümü (**Flathub’daki** `net.supertuxkart.SuperTuxKart` değildir). Cam görünümlü sanal joystick, drift / eşya / nitro düğmeleri, dokunmatik ayarları ve oyun içi ekran klavyesi içerir. Varsayılanlar, fansız cihazlarda **ısıl** rahatlığı önceleyecek şekilde ayarlanmıştır.
 
-![SuperTuxTouch mid-race on a Surface Pro 9: glass steering stick on the left, drift, nitro, item, look-back and rescue buttons on the right](docs/media/race-surface.jpg)
+![SuperTuxTouch Surface Pro 9 üzerinde yarış sırasında: solda cam görünümlü direksiyon joysticki, sağda drift, nitro, eşya, geriye bakma ve kurtarma düğmeleri](docs/media/race-surface.jpg)
 
-*Cornfield Crossing on a Surface Pro 9 (Ultramarine Linux, Flatpak, 2880×1920). The on-screen controls appear only on touch-only hardware: plug a keyboard in and they go away, unplug it and they come back, live, with a toast. They also follow what you actually use: put a finger on the screen and they come back even with the keyboard attached; drive with the keys or pick up a gamepad and they step aside.*
+*Surface Pro 9 üzerinde Cornfield Crossing (Ultramarine Linux, Flatpak, 2880×1920). Ekran üstü kontroller yalnızca dokunmatik donanımda görünür: klavye takıldığında kaybolur, çıkarıldığında bildirimle birlikte geri gelir. Aynı zamanda gerçekte ne kullandığınızı da izler: klavye takılıyken ekrana parmağınızla dokunursanız kontroller geri gelir; tuşlarla sürer veya bir oyun kolu kullanırsanız geri çekilir.*
 
 | | |
 |---|---|
-| **Name** | SuperTuxTouch |
-| **Flatpak id** | `io.github.dixonSolutions.SuperTuxKartTouch` |
-| **Flatpak remote** | `supertuxtouch` |
+| **Ad** | SuperTuxTouch |
+| **Flatpak kimliği** | `io.github.dixonSolutions.SuperTuxKartTouch` |
+| **Flatpak deposu** | `supertuxtouch` |
 | **OpenStore / Click** | `supertuxkarttouch.dixonsolutions` |
-| **Android package** | `io.github.dixonsolutions.supertuxkarttouch` |
-| **Assets** | Karts bundled; tracks/music via first-launch download wizard |
+| **Android paketi** | `io.github.dixonsolutions.supertuxkarttouch` |
+| **Varlıklar** | Kartlar paket içinde; pistler/müzik ilk açılıştaki indirme sihirbazıyla gelir |
 
-## Quick install
+## Hızlı kurulum
 
 ### Ubuntu Touch (OpenStore)
 
 [![OpenStore](https://open-store.io/badges/en_US.svg)](https://open-store.io/app/supertuxkarttouch.dixonsolutions)
 
-Or sideload:
+Veya `.click` dosyasını elle yükleyin:
 
 ```bash
 wget https://dixonSolutions.github.io/SuperTuxKart-Touch/click/latest-arm64.click
 pkcon install-local --allow-untrusted latest-arm64.click
 ```
 
-First launch opens an in-game setup dialog that downloads tracks/karts (~200 MB) into
-`~/.local/share/supertuxkart-touch/stk-assets/`.
+İlk açılışta oyun içi kurulum penceresi pistleri/kartları (~200 MB) `~/.local/share/supertuxkart-touch/stk-assets/` altına indirir.
 
 ### Android (.apk)
 
-Sideload from [GitHub Releases](https://github.com/dixonSolutions/SuperTuxKart-Touch/releases/latest) — `arm64-v8a` for anything from the last decade, `armeabi-v7a` for older phones. Karts and tracks ride along in the APK, so there is no first-launch download.
+[GitHub Releases](https://github.com/dixonSolutions/SuperTuxKart-Touch/releases/latest) sayfasından yükleyin — son on yılın cihazları için `arm64-v8a`, eski telefonlar için `armeabi-v7a`. Kartlar ve pistler APK’nın içinde gelir; ilk açılışta indirme gerekmez.
 
-Local build: `ANDROID_SDK_ROOT=~/Android/Sdk ./scripts/android-build.sh --arch aarch64` — see [docs/ANDROID.md](docs/ANDROID.md).
+Yerel derleme: `ANDROID_SDK_ROOT=~/Android/Sdk ./scripts/android-build.sh --arch aarch64` — ayrıntılar için [docs/ANDROID.md](docs/ANDROID.md).
 
-### Linux Flatpak (remote)
+### Linux Flatpak (uzak depo)
 
 ```bash
 flatpak remote-add --user --if-not-exists --no-gpg-verify supertuxtouch \
@@ -46,65 +45,82 @@ flatpak install --user -y supertuxtouch io.github.dixonSolutions.SuperTuxKartTou
 flatpak run io.github.dixonSolutions.SuperTuxKartTouch
 ```
 
-First launch shows the same asset download wizard if race data is missing.
-Optional: install Flathub `net.supertuxkart.SuperTuxKart` to reuse its tracks/karts
-instead of downloading (Touch stays a separate app). The wizard is the supported
-path — Flathub reuse is only a shortcut, and removing that app does not break Touch.
+Yarış verileri eksikse ilk açılışta aynı varlık indirme sihirbazı gösterilir.
+İsteğe bağlı: pistleri/kartları yeniden indirmek yerine Flathub’daki `net.supertuxkart.SuperTuxKart` uygulamasının verilerini kullanabilirsiniz (Touch ayrı bir uygulama olarak kalır). Desteklenen yol sihirbazdır; Flathub verilerini paylaşmak yalnızca bir kısayoldur ve o uygulamayı kaldırmak Touch’ı bozmaz.
 
-Offline `.flatpak` bundles (same app id) are on every [GitHub Release](https://github.com/dixonSolutions/SuperTuxKart-Touch/releases/latest):
+Çevrimdışı `.flatpak` paketleri (aynı uygulama kimliğiyle) her [GitHub Release](https://github.com/dixonSolutions/SuperTuxKart-Touch/releases/latest) sürümünde bulunur:
 
 ```bash
 flatpak install --user SuperTuxKartTouch-*-x86_64.flatpak
-# or: SuperTuxKartTouch-*-aarch64.flatpak
+# veya: SuperTuxKartTouch-*-aarch64.flatpak
 ```
 
-## If the app does not start
+## Uygulama açılmazsa
 
 ```bash
 flatpak run io.github.dixonSolutions.SuperTuxKartTouch 2>&1 | tee /tmp/stk-touch.log
-# Look for: "Couldn't initialise irrlicht" → display/GPU session issue
+# "Couldn't initialise irrlicht" görürseniz: görüntü/GPU oturumu sorunu
 ```
 
-Launch from the app grid (graphical session), not a bare SSH shell without `WAYLAND_DISPLAY` / `DISPLAY`.
-On first run, complete the in-game **Download** step (needs network).
+Uygulamayı `WAYLAND_DISPLAY` / `DISPLAY` olmayan çıplak bir SSH kabuğundan değil, grafik oturumdaki uygulama menüsünden başlatın.
+İlk çalıştırmada oyun içi **İndir** adımını tamamlayın (ağ bağlantısı gerekir).
 
-## Performance
+## Dokunmatik sorunlarını teşhis etme
 
-| Profile | Env | Notes |
-|---------|-----|--------|
-| **thermal** (default) | `STK_TOUCH_PERF=thermal` | 30 FPS, RTT 0.55, lights/shadows off |
-| balanced | `STK_TOUCH_PERF=balanced` | 45 FPS, mid quality |
-| quality | `STK_TOUCH_PERF=quality` | 60 FPS, richer graphics |
+Ham SDL giriş olaylarını görmek için izleme günlüğünü açabilirsiniz:
+
+```bash
+flatpak run --env=STK_TOUCH_DEBUG=1 io.github.dixonSolutions.SuperTuxKartTouch 2>&1 | tee /tmp/stk-touch-input.log
+```
+
+Günlükte şu satırlara bakın:
+
+- `[STK_TOUCH] startup ... video=x11|wayland mouse_to_touch=0 ...` — masaüstünde `mouse_to_touch` `0` olmalıdır; gerçek dokunuşlar ayrı `FINGERDOWN/UP/MOTION` satırları üretir.
+- `FINGERDOWN touchId=...` — `touchId` gerçek dokunmatik aygıtı gösterir. `touchId=-1` yalnızca SDL bir fare olayından sentetik dokunma ürettiyse görülür; bu tür ikinci bir akış ekran düğmelerini kilitleyebilir.
+- `MOUSEBUTTONDOWN ... simulated=0` / `MOUSEMOTION ... simulated=0` — gerçek fare veya dokunmatik yüzey olayları; bunlar ekran düğmelerini ayrı bir fare kanalından çalıştırır.
+- `simulated=1` — SDL’nin gerçek dokunuştan ürettiği fare olayıdır; menülerde çalışır ama ekran düğmelerinde ikinci bir dokunmaya dönüşmez.
+
+Pardus ETAP / X11 notu: X11’de her parmak dokunuşu ayrıca fare olayı olarak da üretilir. `SDL_MOUSE_TOUCH_EVENTS` masaüstünde kapalı tutulur; fare desteği oyunun kendi `InputManager` katmanında yalnızca gerçek fare olayları için sağlanır. Böylece parmakla joystick/buton kullanımı ile fareyle tıklama/sürükleme aynı anda çalışabilir.
+
+## Performans
+
+| Profil | Ortam değişkeni | Notlar |
+|--------|-----------------|--------|
+| **thermal** (varsayılan) | `STK_TOUCH_PERF=thermal` | 30 FPS, RTT 0.55, ışık/gölge kapalı |
+| balanced | `STK_TOUCH_PERF=balanced` | 45 FPS, orta kalite |
+| quality | `STK_TOUCH_PERF=quality` | 60 FPS, daha zengin grafikler |
 
 ```bash
 STK_TOUCH_PERF=balanced flatpak run io.github.dixonSolutions.SuperTuxKartTouch
 ```
 
-## Maintainer workflow
+## Geliştirici iş akışı
 
 ```bash
 ./scripts/build-engine.sh
 ./scripts/install-flatpak.sh --from-remote --run
-# or local builder:
+# veya yerel derleyici:
 ./scripts/install-flatpak.sh --clean
 ```
 
-| Path | Purpose |
-|------|---------|
-| `engine/` | stk-code fork (`TOUCH_STK`, glass HUD) |
-| `packaging/start.sh` | Launcher: Flathub asset discover, glass overlay, perf |
-| `flatpak/` | Manifest, desktop, metainfo |
-| `click/` | Ubuntu Touch click metadata |
-| `scripts/android-build.sh` | Re-brands and drives the engine's own Android build |
-| `docs/` | Architecture, releases, media |
+GitHub Actions üzerinde yalnızca x86_64 Flatpak derlemek için **Flatpak x86_64** iş akışını (`workflow_dispatch`) `version` girdisiyle çalıştırabilirsiniz; çıkan paket `flatpak-x86_64` artifact’ı olarak yüklenir.
 
-## Docs
+| Yol | Amaç |
+|-----|------|
+| `engine/` | stk-code çatalı (`TOUCH_STK`, cam HUD) |
+| `packaging/start.sh` | Başlatıcı: Flathub varlık keşfi, cam katman, performans |
+| `flatpak/` | Manifest, masaüstü girişi, metainfo |
+| `click/` | Ubuntu Touch click üst verileri |
+| `scripts/android-build.sh` | Motorun kendi Android derlemesini markalar ve yönetir |
+| `docs/` | Mimari, sürümler, medya |
 
-- [docs/ANDROID.md](docs/ANDROID.md) — Android APK: branding hooks, assets, signing
-- [docs/RELEASES.md](docs/RELEASES.md) — Flatpak + Click remotes, OpenStore
-- [docs/SETUP.md](docs/SETUP.md) — build & tablet run
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — design decisions
+## Belgeler
 
-## License
+- [docs/ANDROID.md](docs/ANDROID.md) — Android APK: marka kancaları, varlıklar, imzalama
+- [docs/RELEASES.md](docs/RELEASES.md) — Flatpak + Click depoları, OpenStore
+- [docs/SETUP.md](docs/SETUP.md) — derleme ve tablet üzerinde çalıştırma
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — tasarım kararları
 
-GPL-3 — same as SuperTuxKart upstream.
+## Lisans
+
+GPL-3 — SuperTuxKart üst projesiyle aynı.
