@@ -1,0 +1,46 @@
+name: Publish Flatpak release
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Actions run containing the flatpak-x86_64 artifact
+        required: true
+      version:
+        description: Release version (tag v<version>)
+        required: true
+      target:
+        description: Branch or commit the release tag points to
+        required: false
+        default: fix/x11-touch-input
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    name: Publish release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Flatpak artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: flatpak-x86_64
+          path: dist
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          ls -lh dist
+          gh release create "v${VERSION}" dist/*.flatpak \
+            --repo "${{ github.repository }}" \
+            --target "$TARGET" \
+            --title "SuperTuxTouch ${VERSION}" \
+            --notes "SuperTuxTouch ${VERSION} Flatpak (x86_64)."
