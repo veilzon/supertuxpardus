@@ -85,6 +85,20 @@ namespace
 #endif
 	}
 
+	bool isMobileWindow()
+	{
+#if defined(MOBILE_STK) && !defined(TOUCH_STK)
+		return true;
+#elif defined(TOUCH_STK)
+		// Ubuntu Touch Click runs fullscreen under Lomiri; the desktop
+		// Flatpak keeps a normal resizable window like upstream STK.
+		const char* click = getenv("STK_TOUCH_CLICK");
+		return click && click[0] && click[0] != '0';
+#else
+		return false;
+#endif
+	}
+
 	const char* touchEventName(unsigned int type)
 	{
 		switch (type)
@@ -513,9 +527,8 @@ bool CIrrDeviceSDL::createWindow()
 		flags |= SDL_WINDOW_VULKAN;
 	}
 
-#ifdef MOBILE_STK
-	flags |= SDL_WINDOW_BORDERLESS | SDL_WINDOW_MAXIMIZED;
-#endif
+	if (isMobileWindow())
+		flags |= SDL_WINDOW_BORDERLESS | SDL_WINDOW_MAXIMIZED;
 
 	if (CreationParams.DriverType == video::EDT_OPENGL ||
 		CreationParams.DriverType == video::EDT_OGLES2)
@@ -1250,12 +1263,15 @@ video::IVideoModeList* CIrrDeviceSDL::getVideoModeList()
 				core::dimension2d<u32>(mode.w, mode.h));
 		}
 
-#ifdef MOBILE_STK
-	// SDL2 will return w,h and h,w for mobile STK, as we only use landscape
-	// so we just use desktop resolution for now
-	VideoModeList.addMode(core::dimension2d<u32>(mode.w, mode.h),
-		SDL_BITSPERPIXEL(mode.format));
-#else
+	if (isMobileWindow())
+	{
+		// SDL2 will return w,h and h,w for mobile STK, as we only use landscape
+		// so we just use desktop resolution for now
+		VideoModeList.addMode(core::dimension2d<u32>(mode.w, mode.h),
+			SDL_BITSPERPIXEL(mode.format));
+	}
+	else
+	{
 		for (int i = 0; i < mode_count; i++)
 		{
 			if (SDL_GetDisplayMode(0, i, &mode) == 0)
@@ -1264,7 +1280,7 @@ video::IVideoModeList* CIrrDeviceSDL::getVideoModeList()
 					SDL_BITSPERPIXEL(mode.format));
 			}
 		}
-#endif
+	}
 	}
 
 	return &VideoModeList;
