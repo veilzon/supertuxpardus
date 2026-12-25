@@ -138,7 +138,9 @@ void OptionsScreenDisplay::init()
     applyBtn->setActive(!in_game);
     OptionsCommon::updatePauseTooltip(applyBtn, in_game);
 
-#if defined(MOBILE_STK) || defined(__SWITCH__)
+// MOBILE_STK is also defined on Linux Touch for the asset download wizard;
+// only phones/tablets/Switch hide the desktop window and resolution controls.
+#if (defined(MOBILE_STK) && !defined(TOUCH_STK)) || defined(__SWITCH__)
     applyBtn->setVisible(false);
     full->setVisible(false);
     getWidget<LabelWidget>("fullscreenText")->setVisible(false);
@@ -252,7 +254,7 @@ void OptionsScreenDisplay::configResolutionsList()
         }
     } // next found resolution
 
-#if !defined(MOBILE_STK) && !defined(__SWITCH__)
+#if (!defined(MOBILE_STK) || defined(TOUCH_STK)) && !defined(__SWITCH__)
     // Add default resolutions that were not found by irrlicht
     if (!found_1024_768)
     {

@@ -201,10 +201,9 @@ else
     fi
 fi
 
+# Desktop/Flatpak: only an explicit override. The saved window size and
+# fullscreen choice live in STK's config and are editable in Display options.
 SCREENSIZE="${STK_TOUCH_SCREENSIZE:-}"
-if [ "$CLICK_PACKAGE" -eq 0 ] && [ -z "$SCREENSIZE" ] && command -v xrandr >/dev/null 2>&1; then
-    SCREENSIZE="$(xrandr 2>/dev/null | awk '/\*/{print $1; exit}' || true)"
-fi
 EXTRA_ARGS=""
 if [ -n "$SCREENSIZE" ]; then
     EXTRA_ARGS="--screensize=${SCREENSIZE}"
