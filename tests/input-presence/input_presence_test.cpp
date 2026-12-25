@@ -181,6 +181,16 @@ namespace
               "no controls, no mouse touch");
         check(!mouseDrivesTouch(true, false),
               "touch-made mouse without controls");
+        // X11 pointer emulation can deliver a mouse press with which=0 just
+        // before the real finger down at the same spot.
+        check(mouseTouchMatches(true, 481, 1564, 481, 1564),
+              "mouse press at the touch point");
+        check(mouseTouchMatches(true, 481, 1564, 484, 1567),
+              "mouse press within a few pixels of the touch");
+        check(!mouseTouchMatches(true, 481, 1564, 490, 1564),
+              "mouse press away from the touch");
+        check(!mouseTouchMatches(false, 481, 1564, 481, 1564),
+              "no mouse press to cancel");
     }
 
     void testBitmaps()

@@ -21,6 +21,7 @@
 
 #include "config/user_config.hpp"
 #include "input/multitouch_device.hpp"
+#include "input/input_policy.hpp"
 #include "karts/abstract_kart.hpp"
 #include "karts/controller/controller.hpp"
 #include "graphics/irr_driver.hpp"
@@ -464,6 +465,16 @@ void MultitouchDevice::updateMouseState(int x, int y, bool touched)
     m_mouse_event.touched = touched;
     updateDeviceState(MOUSE_EVENT_ID);
 } // updateMouseState
+
+// ----------------------------------------------------------------------------
+/** X11 can send a pointer-emulated mouse press with which=0 just before the
+ *  real finger down. Release that mouse touch so the finger owns the stick. */
+void MultitouchDevice::releaseMouseTouchAt(int x, int y)
+{
+    if (InputPolicy::mouseTouchMatches(m_mouse_event.touched,
+                                       m_mouse_event.x, m_mouse_event.y, x, y))
+        updateMouseState(m_mouse_event.x, m_mouse_event.y, false);
+} // releaseMouseTouchAt
 
 // ----------------------------------------------------------------------------
 /** Updates config parameters i.e. when they are modified in options

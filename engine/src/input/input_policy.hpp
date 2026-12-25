@@ -83,6 +83,18 @@ namespace InputPolicy
     {
         return has_controls && !from_touch;
     }
+
+    /** Whether a mouse press is X11 pointer emulation for this finger down:
+     *  it arrives just before the real touch at the same screen point. */
+    inline bool mouseTouchMatches(bool mouse_touched, int mouse_x, int mouse_y,
+                                  int touch_x, int touch_y)
+    {
+        if (!mouse_touched)
+            return false;
+        const int dx = mouse_x - touch_x;
+        const int dy = mouse_y - touch_y;
+        return dx * dx + dy * dy <= 25;
+    }
 }
 
 #endif

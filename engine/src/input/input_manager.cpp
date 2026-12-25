@@ -1172,6 +1172,8 @@ EventPropagation InputManager::input(const SEvent& event)
 
             if (event.TouchInput.Event == ETIE_PRESSED_DOWN)
             {
+                device->releaseMouseTouchAt(event.TouchInput.X,
+                                            event.TouchInput.Y);
                 device->m_events[id].touched = true;
             }
             else if (event.TouchInput.Event == ETIE_LEFT_UP)

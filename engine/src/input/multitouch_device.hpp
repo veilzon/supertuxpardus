@@ -164,6 +164,8 @@ public:
     void updateDeviceState(unsigned int event_id);
     /** Update the buttons from a genuine mouse event. */
     void updateMouseState(int x, int y, bool touched);
+    /** Drop a mouse press that was X11 pointer emulation for a finger. */
+    void releaseMouseTouchAt(int x, int y);
     void updateController();
     void updateConfigParams();
 
