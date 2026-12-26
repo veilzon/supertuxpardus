@@ -82,6 +82,7 @@ RaceGUIMultitouch::RaceGUIMultitouch(RaceGUIBase* race_gui)
     m_stick_radius = 0;
     m_stick_home_x = 0;
     m_stick_home_y = 0;
+    m_fixed_wheel = false;
 #ifdef TOUCH_STK_HUD
     m_use_glass_ui = true;
 #else
@@ -260,6 +261,7 @@ void RaceGUIMultitouch::createRaceGUI()
 {
     if (m_device == NULL)
         return;
+    m_fixed_wheel = false;
         
     if (UserConfigParams::m_multitouch_controls == MULTITOUCH_CONTROLS_ACCELEROMETER)
     {
@@ -319,6 +321,9 @@ void RaceGUIMultitouch::createRaceGUI()
     const bool tilt_controls =
         UserConfigParams::m_multitouch_controls == MULTITOUCH_CONTROLS_ACCELEROMETER ||
         UserConfigParams::m_multitouch_controls == MULTITOUCH_CONTROLS_GYROSCOPE;
+    const bool use_fixed_wheel =
+        UserConfigParams::m_multitouch_steering_wheel &&
+        m_steering_wheel_tex != NULL;
 
     if (tilt_controls)
     {
@@ -331,6 +336,27 @@ void RaceGUIMultitouch::createRaceGUI()
                             int(h - margin - pedal_h),
                             int(pedal_w), int(pedal_h));
         hud_top = std::min(hud_top, h - margin - pedal_h);
+    }
+    else if (use_fixed_wheel)
+    {
+        // Fixed wheel like upstream STK. The hit box is slightly larger than
+        // the wheel so a thumb on the rim starts steering, but the wheel
+        // centre itself never follows the finger.
+        m_fixed_wheel = true;
+        m_stick_radius = (int)(0.16f * unit);
+        const int hit_size = (int)(m_stick_radius * 2.2f);
+        m_stick_home_x = inverted
+            ? w - (int)margin - m_stick_radius
+            : (int)left_padding + (int)margin + m_stick_radius;
+        m_stick_home_y = h - (int)margin - m_stick_radius;
+        m_device->addButton(BUTTON_STEERING,
+                            m_stick_home_x - hit_size / 2,
+                            m_stick_home_y - hit_size / 2,
+                            hit_size, hit_size);
+        // Absolute angle from the wheel centre, not thumb travel.
+        m_device->setSteeringRadius(0);
+        hud_top = std::min(hud_top,
+                           (float)(m_stick_home_y - m_stick_radius));
     }
     else
     {
@@ -376,9 +402,11 @@ void RaceGUIMultitouch::createRaceGUI()
 
     Log::info("RaceGUIMultitouch",
               "Layout: screen %dx%d scale %.2f btn %.0f margin %.0f "
-              "pivot %.0f,%.0f stick r %d home %d,%d hud height %u",
+              "pivot %.0f,%.0f fixed-wheel %d stick r %d home %d,%d "
+              "hud height %u",
               w, h, scale, btn, margin, pivot_x, pivot_y,
-              m_stick_radius, m_stick_home_x, m_stick_home_y, m_height);
+              m_fixed_wheel ? 1 : 0, m_stick_radius,
+              m_stick_home_x, m_stick_home_y, m_height);
 } // createRaceGUI
 
 //-----------------------------------------------------------------------------
@@ -473,6 +501,48 @@ void RaceGUIMultitouch::drawSteering(const MultitouchButton* button,
 {
 #ifndef SERVER_ONLY
     const core::position2d<s32> pos_zero = core::position2d<s32>(0, 0);
+    const int radius = m_stick_radius > 0
+                     ? m_stick_radius
+                     : std::min(button->width, button->height) / 2;
+
+    if (m_fixed_wheel && m_steering_wheel_tex != NULL)
+    {
+        const core::rect<s32> base_pos(m_stick_home_x - radius,
+                                       m_stick_home_y - radius,
+                                       m_stick_home_x + radius,
+                                       m_stick_home_y + radius);
+        const float rotation =
+            -core::clamp(button->axis_x, -1.0f, 1.0f);
+        video::SColor color((unsigned)-1);
+        core::rect<s32> coords(pos_zero, m_steering_wheel_tex->getSize());
+        draw2DImageRotationColor(m_steering_wheel_tex, base_pos, coords, NULL,
+                                 rotation, color);
+        if (kart)
+        {
+            if (m_steering_wheel_tex_mask_up != NULL)
+            {
+                const float accel = kart->getControls().getAccel();
+                core::rect<s32> mask_coords(
+                    pos_zero, m_steering_wheel_tex_mask_up->getSize());
+                color.setAlpha(core::clamp(
+                    (int)(accel >= 0.0f ? accel * 128.0f : 0), 0, 255));
+                draw2DImageRotationColor(m_steering_wheel_tex_mask_up,
+                                         base_pos, mask_coords, NULL,
+                                         rotation, color);
+            }
+            if (m_steering_wheel_tex_mask_down != NULL)
+            {
+                core::rect<s32> mask_coords(
+                    pos_zero, m_steering_wheel_tex_mask_down->getSize());
+                color.setAlpha(kart->getControls().getBrake() ? 128 : 0);
+                draw2DImageRotationColor(m_steering_wheel_tex_mask_down,
+                                         base_pos, mask_coords, NULL,
+                                         rotation, color);
+            }
+        }
+        return;
+    }
+
     const bool glass = m_use_glass_ui && m_glass_stick_base_tex &&
                        m_glass_stick_knob_tex && m_stick_radius > 0;
 
@@ -486,9 +556,6 @@ void RaceGUIMultitouch::drawSteering(const MultitouchButton* button,
     // button would draw a wheel two thirds of the screen high, so it is only the
     // last resort for a layout that never set a radius (upstream's small fixed
     // steering button).
-    const int radius = m_stick_radius > 0
-                     ? m_stick_radius
-                     : std::min(button->width, button->height) / 2;
     base_x = core::clamp(base_x, button->x + radius,
                          button->x + button->width - radius);
     base_y = core::clamp(base_y, button->y + radius,

@@ -564,6 +564,11 @@ namespace UserConfigParams
             &m_multitouch_group,
             "Multitouch mode: 0 = undefined, 1 = steering wheel, 2 = accelerometer, 3 = gyroscope"));
 
+    PARAM_PREFIX BoolUserConfigParam        m_multitouch_steering_wheel
+            PARAM_DEFAULT( BoolUserConfigParam(true, "multitouch_steering_wheel",
+            &m_multitouch_group,
+            "Use a fixed steering wheel instead of the floating touch joystick."));
+
     PARAM_PREFIX FloatUserConfigParam         m_multitouch_deadzone
             PARAM_DEFAULT( FloatUserConfigParam(0.1f, "multitouch_deadzone",
             &m_multitouch_group,

@@ -127,6 +127,9 @@ GUIEngine::EventPropagation MultitouchSettingsDialog::processEvent(
 
         const std::string& selected = control_type->getSelectionIDString(
             PLAYER_ID_GAME_MASTER);
+        CheckBoxWidget* fixed_wheel = getWidget<CheckBoxWidget>("steering_wheel_fixed");
+        assert(fixed_wheel != NULL);
+        fixed_wheel->setActive(selected == "steering_wheel");
         if (selected == "steering_wheel")
         {
             getWidget<CheckBoxWidget>("auto_acceleration")->setActive(true);
@@ -179,6 +182,10 @@ GUIEngine::EventPropagation MultitouchSettingsDialog::processEvent(
             assert(buttons_inv != NULL);
             UserConfigParams::m_multitouch_inverted = buttons_inv->getState();
 
+            CheckBoxWidget* fixed_wheel = getWidget<CheckBoxWidget>("steering_wheel_fixed");
+            assert(fixed_wheel != NULL);
+            UserConfigParams::m_multitouch_steering_wheel = fixed_wheel->getState();
+
             // Control types selection ribbon.
 
             RibbonWidget* control_type = getWidget<RibbonWidget>("control_type");
@@ -229,6 +236,7 @@ GUIEngine::EventPropagation MultitouchSettingsDialog::processEvent(
             UserConfigParams::m_multitouch_deadzone.revertToDefaults();
             UserConfigParams::m_multitouch_inverted.revertToDefaults();
             UserConfigParams::m_multitouch_controls.revertToDefaults();
+            UserConfigParams::m_multitouch_steering_wheel.revertToDefaults();
             UserConfigParams::m_multitouch_scale.revertToDefaults();
             UserConfigParams::m_multitouch_sensitivity_x.revertToDefaults();
 
@@ -284,6 +292,10 @@ void MultitouchSettingsDialog::updateValues()
     assert(buttons_inv != NULL);
     buttons_inv->setState(UserConfigParams::m_multitouch_inverted);
 
+    CheckBoxWidget* fixed_wheel = getWidget<CheckBoxWidget>("steering_wheel_fixed");
+    assert(fixed_wheel != NULL);
+    fixed_wheel->setState(UserConfigParams::m_multitouch_steering_wheel);
+
     SpinnerWidget* mode = getWidget<SpinnerWidget>("multitouch_active");
     if (mode != NULL)
         mode->setValue(UserConfigParams::m_multitouch_active);
@@ -300,17 +312,20 @@ void MultitouchSettingsDialog::updateValues()
         int id = control_type->findItemNamed("accelerometer");
         control_type->setSelection(id, PLAYER_ID_GAME_MASTER);
         getWidget<CheckBoxWidget>("auto_acceleration")->setActive(false);
+        fixed_wheel->setActive(false);
     }
     else if (UserConfigParams::m_multitouch_controls == MULTITOUCH_CONTROLS_GYROSCOPE)
     {
         int id = control_type->findItemNamed("gyroscope");
         control_type->setSelection(id, PLAYER_ID_GAME_MASTER);
         getWidget<CheckBoxWidget>("auto_acceleration")->setActive(false);
+        fixed_wheel->setActive(false);
     }
     else
     {
         int id = control_type->findItemNamed("steering_wheel");
         control_type->setSelection(id, PLAYER_ID_GAME_MASTER);
+        fixed_wheel->setActive(true);
     }
 }
 

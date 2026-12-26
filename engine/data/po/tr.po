@@ -228,6 +228,11 @@ msgstr "Direksiyon"
 msgid "Auto acceleration"
 msgstr "Otomatik hızlanma"
 
+#. I18N: In the multitouch settings screen
+#: src/states_screens/dialogs/multitouch_settings_dialog.cpp
+msgid "Fixed steering wheel"
+msgstr "Sabit direksiyon"
+
 #. I18N: ./data/gui/dialogs/android/init_android.stkgui
 msgid "You can change it later in touch device settings."
 msgstr "Daha sonra dokunmatik cihaz ayarlarında değiştirebilirsiniz."

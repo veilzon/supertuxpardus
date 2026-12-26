@@ -78,6 +78,10 @@ private:
     video::ITexture* m_glass_stick_brake_tex;
     bool m_use_glass_ui;
 
+    /** Drag the fixed steering wheel (with the original wheel art) instead
+     *  of the floating glass joystick. */
+    bool m_fixed_wheel;
+
     /** Radius of the drawn steering stick base, in pixels. The steering hit
      *  region is much larger than this; the base is drawn wherever the thumb
      *  landed inside it. */

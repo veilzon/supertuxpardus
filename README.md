@@ -82,6 +82,10 @@ Günlükte şu satırlara bakın:
 
 Pardus ETAP / X11 notu: X11’de her parmak dokunuşu ayrıca fare olayı olarak da üretilir. `SDL_MOUSE_TOUCH_EVENTS` masaüstünde kapalı tutulur; fare desteği oyunun kendi `InputManager` katmanında yalnızca gerçek fare olayları için sağlanır. Böylece parmakla joystick/buton kullanımı ile fareyle tıklama/sürükleme aynı anda çalışabilir.
 
+## Dokunmatik sürüş
+
+Varsayılan olarak sol altta sabit bir **direksiyon** kullanılır: parmağınızı tekerleğin üzerinde sağa/sola kaydırarak dönüş yaparsınız, bırakınca direksiyon merkeze döner. İkinci parmakla aynı anda drift, nitro veya diğer butonlar kullanılabilir. Dokunmatik ayarlarından **Sabit direksiyon** seçeneğini kapatıp eski cam joystick’e geçebilirsiniz.
+
 ## Performans
 
 | Profil | Ortam değişkeni | Notlar |
