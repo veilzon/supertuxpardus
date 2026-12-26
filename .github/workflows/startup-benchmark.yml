@@ -1,0 +1,108 @@
+name: Startup benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      old_run:
+        description: Older artifact run id (before startup optimization)
+        required: true
+      old_version:
+        description: Older version label
+        required: true
+      new_run:
+        description: Newer artifact run id
+        required: true
+      new_version:
+        description: Newer version label
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Download older artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: flatpak-x86_64
+          path: dist-old
+          run-id: ${{ inputs.old_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download newer artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: flatpak-x86_64
+          path: dist-new
+          run-id: ${{ inputs.new_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install runtime and virtual display
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq flatpak xvfb x11-utils
+          sudo flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+          sudo flatpak install -y --noninteractive flathub \
+            org.freedesktop.Platform/x86_64/25.08 \
+            org.freedesktop.Platform.GL.default/x86_64/25.08 \
+            net.supertuxkart.SuperTuxKart
+
+      - name: Measure startup to main loop
+        env:
+          OLD_VERSION: ${{ inputs.old_version }}
+          NEW_VERSION: ${{ inputs.new_version }}
+        run: |
+          set -euo pipefail
+          export DISPLAY=:99
+          Xvfb :99 -screen 0 1280x720x24 -ac +extension GLX +render -noreset \
+            > /tmp/xvfb.log 2>&1 &
+          XVFB_PID=$!
+          trap 'kill $XVFB_PID 2>/dev/null || true' EXIT
+          sleep 3
+
+          measure() {
+            local bundle="$1" label="$2" log="/tmp/startup-${2}.log"
+            sudo flatpak install --system -y --noninteractive --reinstall "$bundle"
+            rm -rf "${HOME}/.var/app/io.github.dixonSolutions.SuperTuxKartTouch"
+            : > "$log"
+            local start end pid
+            start=$(date +%s%3N)
+            flatpak run \
+              --env=LIBGL_ALWAYS_SOFTWARE=1 \
+              --env=STK_TOUCH_MODE=always \
+              --env=STK_TOUCH_PERF=thermal \
+              --env=STK_TOUCH_DEBUG=1 \
+              io.github.dixonSolutions.SuperTuxKartTouch \
+              --race-now --screensize=1280x720 --windowed --unlock-all \
+              > "$log" 2>&1 &
+            pid=$!
+            for _ in $(seq 1 400); do
+              if grep -q 'entering the main loop' "$log"; then break; fi
+              if ! kill -0 "$pid" 2>/dev/null; then break; fi
+              sleep 0.05
+            done
+            end=$(date +%s%3N)
+            kill "$pid" 2>/dev/null || true
+            sudo flatpak kill io.github.dixonSolutions.SuperTuxKartTouch 2>/dev/null || true
+            sleep 2
+            echo "${label}: $((end - start)) ms to main loop"
+            grep -E 'startup:' "$log" | tail -8 || true
+          }
+
+          mkdir -p results
+          {
+            measure dist-old/*.flatpak "$OLD_VERSION"
+            measure dist-new/*.flatpak "$NEW_VERSION"
+            measure dist-old/*.flatpak "$OLD_VERSION"
+            measure dist-new/*.flatpak "$NEW_VERSION"
+          } | tee results/startup.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: startup-benchmark
+          path: results
