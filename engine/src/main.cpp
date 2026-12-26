@@ -189,6 +189,7 @@ extern "C" {
 
 #include <stdexcept>
 #include <cstdio>
+#include <chrono>
 #include <string>
 #include <cstring>
 #include <sstream>
@@ -1923,7 +1924,12 @@ void override_default_params_for_touch();
 static void logStartupPhase(const char* phase)
 {
 #ifdef TOUCH_STK_HUD
-    Log::info("supertuxkart-touch", "startup: %s", phase);
+    static const auto startup_clock = std::chrono::steady_clock::now();
+    const long long elapsed_ms =
+        std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now() - startup_clock).count();
+    Log::info("supertuxkart-touch", "startup: %s (%lld ms)",
+              phase, elapsed_ms);
 #else
     (void)phase;
 #endif
@@ -2248,6 +2254,7 @@ int ios_main(int argc, char *argv[])
 int main(int argc, char *argv[])
 #endif
 {
+    logStartupPhase("boot");
 #ifdef __SWITCH__
     constexpr devoptab_t dotab_stdout = {
         .name    = "con",

@@ -123,9 +123,18 @@ BORROWABLE_ASSET_DIRS='tracks karts library models music sfx textures'
 prepare_runtime() {
     SRC_DATA="$1/data"
     DEST="${RUNTIME_ROOT}"
+    wanted="${APP_ROOT}|${SRC_DATA}"
 
-    # Rebuild from scratch: symlinks from a previous run point into a Flathub
-    # commit that an update or uninstall may since have removed.
+    # The source paths (and the Flathub 'current' symlink) stay valid across
+    # updates, so rebuild the symlink tree only when they actually change.
+    if [ -d "${DEST}/data" ] && [ -f "${DEST}/.source" ] &&
+       [ "$(cat "${DEST}/.source")" = "$wanted" ]; then
+        return 0
+    fi
+
+    # Build a merged tree: our packaged data plus a foreign full asset tree, so
+    # the game gets real tracks/karts without a download while keeping our
+    # touch UI.
     rm -rf "${DEST}/data"
     mkdir -p "${DEST}/data"
 
@@ -138,6 +147,7 @@ prepare_runtime() {
         [ -d "${SRC_DATA}/$base" ] || continue
         ln -sfn "${SRC_DATA}/$base" "${DEST}/data/$base"
     done
+    printf '%s\n' "$wanted" > "${DEST}/.source"
 }
 
 # --- launch paths -------------------------------------------------------------
@@ -182,11 +192,9 @@ else
     # Desktop / Flatpak: host coreutils are available.
     mkdir -p "$USER_DATA" "$RUNTIME_ROOT"
 
-    if command -v powerprofilesctl >/dev/null 2>&1; then
-        powerprofilesctl set power-saver >/dev/null 2>&1 || true
-    elif command -v flatpak-spawn >/dev/null 2>&1; then
-        flatpak-spawn --host powerprofilesctl set power-saver >/dev/null 2>&1 || true
-    fi
+    # Do not force power-saver here: it throttled the CPU before the first
+    # frame and slowed asset/shader loading. The thermal graphics profile
+    # already handles heat during the race.
 
     FLATHUB_PREFIX="$(discover_stk_data || true)"
     if [ -n "${FLATHUB_PREFIX:-}" ]; then
