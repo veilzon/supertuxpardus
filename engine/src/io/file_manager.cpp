@@ -438,6 +438,29 @@ void FileManager::init()
     m_cert_bundle_location = FileUtils::getPortableWritingPath(
         m_file_system->getAbsolutePath(getAsset("cacert.pem").c_str()).c_str());
 
+    // Let a Flatpak use the host trust store: school/enterprise networks
+    // often intercept TLS with a CA that Pardus trusts but the bundled
+    // cacert.pem does not. STK_CA_BUNDLE overrides both.
+    const char* env_ca = getenv("STK_CA_BUNDLE");
+    FILE* ca_file = env_ca && env_ca[0] ? fopen(env_ca, "rb") : NULL;
+    if (ca_file != NULL)
+    {
+        fclose(ca_file);
+        m_cert_bundle_location = env_ca;
+    }
+    else
+    {
+        const char* host_ca = "/run/host/etc/ssl/certs/ca-certificates.crt";
+        ca_file = fopen(host_ca, "rb");
+        if (ca_file != NULL)
+        {
+            fclose(ca_file);
+            m_cert_bundle_location = host_ca;
+        }
+    }
+    Log::info("FileManager", "Certificate bundle: '%s'.",
+              m_cert_bundle_location.c_str());
+
     // Clean up left-over files in addons/tmp that are older than 24h
     // ==============================================================
     // (The 24h delay is useful when debugging a problem with a zip file)

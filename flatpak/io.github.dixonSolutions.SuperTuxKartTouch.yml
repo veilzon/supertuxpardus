@@ -16,6 +16,9 @@ finish-args:
   - --device=input
   - --filesystem=xdg-data/supertuxkart-touch:create
   - --filesystem=xdg-config/supertuxkart:create
+  # Read the host CA bundle (/run/host/etc/ssl/certs/ca-certificates.crt),
+  # so school/enterprise TLS proxies trusted by Pardus also work in the game.
+  - --filesystem=host-etc:ro
   # Reuse Flathub STK assets (tracks/karts) — system *and* user installs (tablets often use --user).
   - --filesystem=/var/lib/flatpak/app/net.supertuxkart.SuperTuxKart:ro
   - --filesystem=xdg-data/flatpak/app/net.supertuxkart.SuperTuxKart:ro

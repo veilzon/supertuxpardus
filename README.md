@@ -65,6 +65,16 @@ flatpak run io.github.dixonSolutions.SuperTuxKartTouch 2>&1 | tee /tmp/stk-touch
 Uygulamayı `WAYLAND_DISPLAY` / `DISPLAY` olmayan çıplak bir SSH kabuğundan değil, grafik oturumdaki uygulama menüsünden başlatın.
 İlk çalıştırmada oyun içi **İndir** adımını tamamlayın (ağ bağlantısı gerekir).
 
+## Eklenti indirme ve SSL
+
+Flatpak, okul/kurumsal ağlarda TLS’i araya sokan sertifikaları tanıyabilmek için Pardus’un sistem CA paketini (`/run/host/etc/ssl/certs/ca-certificates.crt`) kullanır; bulamazsa paket içindeki `cacert.pem` dosyasına düşer. Özel bir CA paketi için:
+
+```bash
+flatpak run --env=STK_CA_BUNDLE=/yol/ca-certificates.crt io.github.dixonSolutions.SuperTuxKartTouch
+```
+
+Not: `addons.supertuxkart.net` sunucusunun sertifikası yanlış alan adına düzenlenmişse bu yerel bir sorun değildir; sunucu tarafındaki sertifika düzelene kadar tarayıcı ve oyun bu adrese güvenli bağlanamaz.
+
 ## Dokunmatik sorunlarını teşhis etme
 
 Ham SDL giriş olaylarını görmek için izleme günlüğünü açabilirsiniz:
