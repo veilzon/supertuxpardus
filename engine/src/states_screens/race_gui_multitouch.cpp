@@ -512,7 +512,7 @@ void RaceGUIMultitouch::drawSteering(const MultitouchButton* button,
                                        m_stick_home_x + radius,
                                        m_stick_home_y + radius);
         const float rotation =
-            -core::clamp(button->axis_x, -1.0f, 1.0f);
+            core::clamp(button->axis_x, -1.0f, 1.0f);
         video::SColor color((unsigned)-1);
         core::rect<s32> coords(pos_zero, m_steering_wheel_tex->getSize());
         draw2DImageRotationColor(m_steering_wheel_tex, base_pos, coords, NULL,
